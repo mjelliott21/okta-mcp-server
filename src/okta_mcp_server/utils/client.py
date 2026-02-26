@@ -5,11 +5,25 @@
 # Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
 
+import os
+import ssl
+
+import certifi
 import keyring
 from loguru import logger
 from okta.client import Client as OktaClient
 
 from okta_mcp_server.utils.auth.auth_manager import SERVICE_NAME, OktaAuthManager
+
+
+def _get_ssl_context() -> ssl.SSLContext:
+    """Create an SSL context that trusts both standard CAs and any custom CA bundle."""
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    # Load additional CA certs if SSL_CERT_FILE is set (e.g. for corporate proxies)
+    extra_ca = os.environ.get("SSL_CERT_FILE")
+    if extra_ca and os.path.exists(extra_ca):
+        ctx.load_verify_locations(extra_ca)
+    return ctx
 
 
 async def get_okta_client(manager: OktaAuthManager) -> OktaClient:
@@ -25,6 +39,7 @@ async def get_okta_client(manager: OktaAuthManager) -> OktaClient:
         "token": api_token,
         "authorizationMode": "Bearer",
         "userAgent": "okta-mcp-server/0.0.1",
+        "sslContext": _get_ssl_context(),
     }
     logger.debug(f"Okta client configured for org: {manager.org_url}")
     return OktaClient(config)

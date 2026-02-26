@@ -38,8 +38,7 @@ async def okta_authorisation_flow(server: FastMCP) -> AsyncIterator[OktaAppConte
     try:
         yield OktaAppContext(okta_auth_manager=manager)
     finally:
-        logger.debug("Clearing Okta tokens")
-        manager.clear_tokens()
+        logger.debug("Server shutting down, preserving tokens for next startup")
 
 
 mcp = FastMCP("Okta IDaaS MCP Server", lifespan=okta_authorisation_flow)

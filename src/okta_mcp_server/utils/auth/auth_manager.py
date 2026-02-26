@@ -284,6 +284,13 @@ class OktaAuthManager:
 
     async def authenticate(self):
         """Perform full authentication using the appropriate flow."""
+        # Check if we already have a valid token in keyring
+        existing_token = keyring.get_password(SERVICE_NAME, "api_token")
+        if existing_token:
+            logger.info("Found existing access token in keyring, skipping auth flow")
+            self.token_timestamp = int(time.time())
+            return
+
         if self.use_browserless_auth:
             logger.info("Using browserless authentication flow")
             token = self._browserless_authenticate()
