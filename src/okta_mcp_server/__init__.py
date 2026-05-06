@@ -12,4 +12,4 @@ from . import server
 
 def main():
     """Run the server"""
-    asyncio.run(server.main())
+    server.main()
